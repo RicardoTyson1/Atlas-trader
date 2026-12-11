@@ -116,6 +116,8 @@ PROBLEMS:
 | Health + risk status | `cd /opt/atlas-trader && sudo -u atlas .venv/bin/atlas status` |
 | **Emergency stop** (flatten everything + stop) | `sudo -u atlas touch /opt/atlas-trader/state/KILL` |
 | Stop / start | `systemctl stop atlas@default` / `systemctl start atlas@default` |
+| Keep OS updates from restarting the bot (once) | `cp /opt/atlas-trader/deploy/needrestart-atlas.conf /etc/needrestart/conf.d/atlas.conf` |
+| Apply OS updates that need a reboot | `reboot` on a weekend while gold is shut (Sat), then check `systemctl is-active atlas@default atlas-desk` |
 | Update to the newest code | `cd /opt/atlas-trader && sudo -u atlas git pull && systemctl restart atlas@default` |
 | After an emergency stop, re-enable | `sudo -u atlas rm /opt/atlas-trader/state/KILL && systemctl start atlas@default` |
 
