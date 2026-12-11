@@ -55,3 +55,58 @@ def test_runner_journals_closed_trades_and_sends_weekly_review(cfg):
     runner._weekly_review(fri)                     # only once per Friday
     sent = [m for m in runner.notify.messages if "WEEKLY REVIEW" in m]
     assert len(sent) == 1
+
+
+def test_overlapping_trades_each_get_their_own_pnl(cfg):
+    """2026-12-11 review: a donchian trade (own slot) that lost was journaled as a win because an
+    smc_ob win closed while it was open. Each trade must get its own broker-filled P/L."""
+    cfg.strategies = []
+    base = synthetic_intraday(days=3, seed=11)
+    broker = SimBroker({"NAS100": base}, cfg.starting_balance, {"NAS100": 1.0}, multi=True)
+    runner = Runner(cfg, broker, MemoryNotifier())
+    runner.clock = lambda: broker.now
+    t = base.index[0] + pd.Timedelta(minutes=60)
+    broker.set_time(t)
+    px = broker._mark("NAS100")
+    long_id = broker.market_bracket("NAS100", 1, 1.0, px - 5000, px + 5000)     # the multi-day trade
+    short_id = broker.market_bracket("NAS100", -1, 1.0, px + 5000, px - 5000)   # the quick trade
+    for pid, strat in ((long_id, "donchian_trend_1h"), (short_id, "smc_ob")):
+        runner.tracked[pid] = {"symbol": "NAS100", "bot": True, "bal_before": broker.balance,
+                               "entry_time": str(t), "strategy": strat, "side": 1, "init_stop": px - 50,
+                               "stop": px - 50, "risk_usd": 50.0, "signal_price": px}
+    t2 = t + pd.Timedelta(minutes=30)
+    broker.set_time(t2)
+    move = broker._mark("NAS100") - px
+    broker.close_position(short_id)
+    runner.step(t2)
+    t3 = t2 + pd.Timedelta(minutes=30)
+    broker.set_time(t3)
+    move2 = broker._mark("NAS100") - px
+    broker.close_position(long_id)
+    runner.step(t3)
+    rows = {r["strategy"]: r for r in load(runner.state_dir / "journal.csv")}
+    fee = 2 * cfg.instrument("NAS100").commission_per_lot
+    assert abs(float(rows["smc_ob"]["pnl"]) - (-move - fee)) < 0.01
+    assert abs(float(rows["donchian_trend_1h"]["pnl"]) - (move2 - fee)) < 0.01   # not mixed with smc_ob
+    fills = load(runner.state_dir / "fills.csv")
+    assert {f["source"] for f in fills} == {"fills"} and fills[0]["signal_price"] != ""
+
+
+def test_balance_fallback_when_broker_has_no_fills(cfg):
+    cfg.strategies = []
+    base = synthetic_intraday(days=3, seed=11)
+    broker = SimBroker({"NAS100": base}, cfg.starting_balance, {"NAS100": 1.0})
+    broker.closed_trade = lambda pid: None                    # e.g. order history not updated yet
+    runner = Runner(cfg, broker, MemoryNotifier())
+    runner.clock = lambda: broker.now
+    t = base.index[0] + pd.Timedelta(minutes=60)
+    broker.set_time(t)
+    _, ask = broker.quote("NAS100")
+    assert runner.submit_external("NAS100", 1, ask - 20) == "entered"
+    pid = next(iter(runner.tracked))
+    bal0 = runner.tracked[pid]["bal_before"]
+    broker.close_position(pid)
+    runner.step(t + pd.Timedelta(minutes=1))
+    row = load(runner.state_dir / "journal.csv")[0]
+    assert abs(float(row["pnl"]) - (broker.balance - bal0)) < 0.01
+    assert load(runner.state_dir / "fills.csv")[0]["source"] == "balance"

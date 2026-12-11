@@ -20,7 +20,7 @@ BOT_TAG = "atlas"  # strategyId stamped on every bot order; positions carry it t
 
 # TradeLocker rate limits (GET /trade/config): positions 1/s, account state 4 per 2s,
 # quotes 10/s, history 3/s, orders 5/s. Stay under them with a small margin.
-_MIN_INTERVAL = {"positions": 1.1, "account": 0.6, "quote": 0.15, "history": 0.4}
+_MIN_INTERVAL = {"positions": 1.1, "account": 0.6, "quote": 0.15, "history": 0.4, "orders": 0.4}
 
 
 class TradeLockerBroker(Broker):
@@ -192,6 +192,29 @@ class TradeLockerBroker(Broker):
         except Exception as e:  # never let a failed modify take the bot down
             log.warning("modify_stop %s failed: %r", position_id, e)
             return False
+
+    def closed_trade(self, position_id: str) -> dict | None:
+        """A closed position's fills from the order history (GET only). Called once per close."""
+        self._throttle("orders")
+        df = self.api.get_all_orders(lookback_period="30D", history=True)
+        if df is None or df.empty or "positionId" not in df:
+            return None
+        g = df[(df["positionId"].astype(str) == str(position_id))
+               & (df["status"].astype(str).str.lower() == "filled")].copy()
+        if g.empty:
+            return None
+        g["t"] = pd.to_numeric(g.get("lastModified", g.get("createdDate")), errors="coerce")
+        g = g.sort_values("t")
+        g["px"] = pd.to_numeric(g["avgPrice"], errors="coerce")
+        g["q"] = pd.to_numeric(g["filledQty"], errors="coerce")
+        side = 1 if str(g["side"].iloc[0]).lower() == "buy" else -1
+        sides = g["side"].astype(str).str.lower().map({"buy": 1, "sell": -1})
+        op, cl = g[sides == side], g[sides != side]
+        qo, qc = float(op["q"].sum()), float(cl["q"].sum())
+        if qo <= 0 or qc <= 0 or abs(qc - qo) > 1e-6 or op["px"].isna().any() or cl["px"].isna().any():
+            return None                                  # not fully closed / not shown yet
+        return {"side": side, "qty": qc, "entry": float((op["px"] * op["q"]).sum() / qo),
+                "exit": float((cl["px"] * cl["q"]).sum() / qc)}
 
     def close_position(self, position_id: str) -> None:
         self.api.close_position(position_id=int(position_id))

@@ -33,6 +33,23 @@ def append(path: str | Path, row: dict) -> None:
         w.writerow({k: row.get(k, "") for k in FIELDS})
 
 
+FILL_FIELDS = ["close_time", "position_id", "strategy", "symbol", "side", "qty", "signal_price", "fill_entry",
+               "init_stop", "last_stop", "fill_exit", "pnl", "source"]
+
+
+def append_fill(path: str | Path, row: dict) -> None:
+    """One closed trade's prices (state/fills.csv): the price the bot saw, the broker's fills and
+    the stops. source = "fills" (broker order history) or "balance" (fallback, P/L only)."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    new = not p.exists()
+    with p.open("a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FILL_FIELDS)
+        if new:
+            w.writeheader()
+        w.writerow({k: row.get(k, "") for k in FILL_FIELDS})
+
+
 def load(path: str | Path) -> list[dict]:
     p = Path(path)
     if not p.exists():
