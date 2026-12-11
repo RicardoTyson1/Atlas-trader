@@ -87,14 +87,14 @@ class SimBroker(Broker):
         key = symbol if symbol not in self._pos else f"{symbol}#{pid}"
         self._pos[key] = Position(pid, symbol, side, qty, px, stop, target,
                                      has_stop=stop is not None, opened=self.now, tag="atlas")
-        self.fills.append({"time": self.now, "symbol": symbol, "side": side, "qty": qty, "price": px, "action": "open"})
+        self.fills.append({"time": self.now, "symbol": symbol, "side": side, "qty": qty, "price": px, "action": "open", "id": pid})
         return pid
 
     def _close(self, key: str, price: float, ts) -> None:
         p = self._pos.pop(key)
         pnl = p.side * (price - p.entry) * p.qty * self.vpp.get(p.symbol, 1.0)
         self.balance += pnl
-        self.fills.append({"time": ts, "symbol": p.symbol, "side": -p.side, "qty": p.qty, "price": price, "action": "close", "pnl": pnl})
+        self.fills.append({"time": ts, "symbol": p.symbol, "side": -p.side, "qty": p.qty, "price": price, "action": "close", "pnl": pnl, "id": p.id})
 
     def close_position(self, position_id: str) -> None:
         for s, p in list(self._pos.items()):
@@ -111,8 +111,18 @@ class SimBroker(Broker):
                 self.balance += pnl
                 p.qty = round(p.qty - qty, 8)
                 self.fills.append({"time": self.now, "symbol": p.symbol, "side": -p.side, "qty": qty, "price": px,
-                                   "action": "partial", "pnl": pnl})
+                                   "action": "partial", "pnl": pnl, "id": p.id})
                 return None
+
+    def closed_trade(self, position_id: str) -> dict | None:
+        rows = [f for f in self.fills if f.get("id") == position_id]
+        opens = [f for f in rows if f["action"] == "open"]
+        shut = [f for f in rows if f["action"] in ("close", "partial")]
+        if not opens or not shut or any(p.id == position_id for p in self._pos.values()):
+            return None                                  # unknown, or still (partly) open
+        q = sum(f["qty"] for f in shut)
+        return {"side": opens[0]["side"], "qty": q, "entry": opens[0]["price"],
+                "exit": sum(f["price"] * f["qty"] for f in shut) / q}
 
     def modify_stop(self, position_id: str, stop: float, target: float | None = None) -> bool:
         for p in self._pos.values():

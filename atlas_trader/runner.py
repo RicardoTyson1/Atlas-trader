@@ -368,7 +368,7 @@ class Runner:
                "spike_pts": spike[0] if spike else None,
                "spike_min_r": spike[1] if spike else None,
                "spike_mode": spike[2] if spike else None,
-               "risk_usd": risk_usd,
+               "risk_usd": risk_usd, "signal_price": price,
                "partial": self._partial_rule(source)}
         try:
             pid = self.broker.market_bracket(sym, side, qty, stop, target)
@@ -417,34 +417,71 @@ class Runner:
         if not gone:
             return
         when = local.to_pydatetime() if hasattr(local, "to_pydatetime") else local
-        # P/L = balance now vs balance before the earliest of the closed trades
+        # Balance now vs balance before the earliest of the closed trades. This also holds anything
+        # else that closed meanwhile (e.g. another slot's trade), so it is only a fallback:
+        # each trade's own P/L comes from its broker fills (2026-12-11 review: a donchian loss
+        # of -$43 was booked as +$367 because an smc_ob win closed while it was open).
         baseline = min(self.tracked[pid]["bal_before"] for pid in gone)
-        pnl = balance - baseline
+        total = balance - baseline
+        pnls = self._trade_pnls(gone, total)
         syms = sorted({self.tracked[pid]["symbol"] for pid in gone})
-        self._journal(gone, pnl, local)
+        self._journal(gone, pnls, local)
         for pid in gone:
             self.tracked.pop(pid)
-        self.rm.record_close(pnl, when)
+        for pid in gone:                               # every losing trade starts the cooldown
+            self.rm.record_close(pnls[pid]["pnl"], when)
+        pnl = sum(v["pnl"] for v in pnls.values())
         rep = self._report(local)
         rep["closed"] = rep.get("closed", 0) + len(gone)
         cd = self.rm.s.cooldown_until
         active = bool(cd) and when is not None and datetime.fromisoformat(cd) > when
+        lost = any(v["pnl"] < 0 for v in pnls.values())
         self.notify.send(f"Closed {', '.join(syms)}: P/L ${pnl:,.2f}"
-                         + (f" | cooldown until {cd[11:16]}" if pnl < 0 and active else ""))
+                         + (f" | cooldown until {cd[11:16]}" if lost and active else ""))
 
-    def _journal(self, gone: list, pnl: float, local) -> None:
-        """Append closed trades to state/journal.csv (learning-mode record)."""
-        from .journal import append
+    def _trade_pnls(self, gone: list, total: float) -> dict:
+        """P/L per closed trade: broker fills minus the opening fee, else a share of `total`."""
+        out: dict = {}
+        for pid in gone:
+            t = self.tracked[pid]
+            fill = None
+            try:
+                fill = self.broker.closed_trade(pid)
+            except Exception as e:  # bookkeeping must never stop trading
+                log.warning("closed_trade %s failed: %r", pid, e)
+            if fill:
+                inst = self.cfg.instrument(t["symbol"])
+                gross = fill["side"] * (fill["exit"] - fill["entry"]) * fill["qty"] * inst.value_per_point
+                fee = 2 * float(inst.commission_per_lot or 0) * fill["qty"]
+                out[pid] = {"pnl": gross - fee, "source": "fills", **fill}
+        missing = [pid for pid in gone if pid not in out]
+        if missing:
+            rest = total - sum(v["pnl"] for v in out.values())
+            for pid in missing:
+                out[pid] = {"pnl": rest / len(missing), "source": "balance"}
+        return out
+
+    def _journal(self, gone: list, pnls: dict, local) -> None:
+        """Append closed trades to state/journal.csv (learning-mode record) and their fills to
+        state/fills.csv (entry/exit prices, so slippage can be checked every week)."""
+        from .journal import append, append_fill
         try:
-            share = pnl / len(gone)
             for pid in gone:
                 t = self.tracked[pid]
                 risk = t.get("risk_usd")
+                v = pnls[pid]
                 append(self.state_dir / "journal.csv", {
                     "close_time": pd.Timestamp(local).isoformat(), "strategy": t.get("strategy") or "manual",
                     "symbol": t.get("symbol"), "side": t.get("side", ""), "entry_time": pd.Timestamp(t["entry_time"]).isoformat(),
-                    "pnl": round(share, 2), "risk_usd": round(risk, 2) if risk else "",
-                    "r": round(share / risk, 3) if risk else ""})
+                    "pnl": round(v["pnl"], 2), "risk_usd": round(risk, 2) if risk else "",
+                    "r": round(v["pnl"] / risk, 3) if risk else ""})
+                append_fill(self.state_dir / "fills.csv", {
+                    "close_time": pd.Timestamp(local).isoformat(), "position_id": pid,
+                    "strategy": t.get("strategy") or "manual", "symbol": t.get("symbol"),
+                    "side": t.get("side", ""), "qty": v.get("qty", ""),
+                    "signal_price": t.get("signal_price", ""), "fill_entry": v.get("entry", ""),
+                    "init_stop": t.get("init_stop", ""), "last_stop": t.get("stop", ""),
+                    "fill_exit": v.get("exit", ""), "pnl": round(v["pnl"], 2), "source": v["source"]})
         except Exception:  # bookkeeping must never stop trading
             log.exception("journal write failed")
 
