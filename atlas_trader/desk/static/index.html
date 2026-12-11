@@ -175,6 +175,8 @@ dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px 
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Models</span></div><div class="pb" id="models"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Open trades</span></div><div class="pb" id="positions"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Today's closed trades</span></div><div class="pb" id="today"></div></div>
+    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Why log · every signal, taken or skipped</span></div><div class="pb" id="why"></div></div>
+    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Fills · entry vs exit</span></div><div class="pb" id="fills"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Markets overview</span></div><div class="pb" id="overview"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Control log</span></div><div class="pb" id="clog"></div></div>
   </div>
@@ -373,6 +375,11 @@ function renderBot(b){
   $('positions').innerHTML=pos.length?`<table><tr><th>Trade</th><th class="r">Entry</th><th class="r">Now</th><th class="r">P&L</th></tr>${pos.map(p=>`<tr><td><span class="tag ${p.side}">${p.side}</span> ${esc(p.symbol)} ${p.qty}<br><span class="muted">${esc(p.strategy)} · ${nyT(p.opened)}</span></td><td class="r">${fx(p.entry)}</td><td class="r">${fx(p.price)}</td><td class="r ${(p.pnl||0)>=0?'up':'down'}">${money(p.pnl)}</td></tr>`).join('')}</table>`:'<div class="empty">Flat.</div>';
   const td=b.today||[];
   $('today').innerHTML=td.length?`<table><tr><th>Closed</th><th>Model</th><th class="r">P&L</th><th class="r">R</th></tr>${td.slice().reverse().map(r=>`<tr><td>${nyT(r.close_time)}</td><td>${esc(r.strategy)} <span class="muted">${esc(r.side)}</span></td><td class="r ${parseFloat(r.pnl)>=0?'up':'down'}">${money(parseFloat(r.pnl))}</td><td class="r">${r.r?parseFloat(r.r).toFixed(2):''}</td></tr>`).join('')}</table>`:'<div class="empty">No closed trades today.</div>';
+  const dz=b.decisions||[];
+  $('why').innerHTML=dz.length?`<table><tr><th>Time</th><th>Signal</th><th>Result · why</th></tr>${dz.map(d=>`<tr><td>${nyT(d.time)}</td><td>${esc(d.strategy)}<br><span class="muted">${esc(d.side)} ${esc(d.symbol)} · SL ${esc(d.stop)}</span></td><td><span class="tag ${d.result==='entered'?'long':(d.result==='error'?'short':'')}">${esc(d.result)}</span> ${esc(d.reason||'')}</td></tr>`).join('')}</table>`:'<div class="empty">No signals logged yet (the log starts with this update).</div>';
+  const fl=b.fills||[];
+  const sg=v=>v==null?'':(v>=0?'+':'')+v;
+  $('fills').innerHTML=fl.length?`<table><tr><th>Trade</th><th class="r">Seen → fill</th><th class="r">Slip</th><th class="r">Exit · R</th></tr>${fl.map(f=>`<tr><td>${esc(f.strategy)} <span class="muted">${String(f.side).trim()==='1'?'long':'short'}</span><br><span class="muted">${nyT(f.close_time)}</span></td><td class="r">${esc(f.signal_price)}<br>${esc(f.fill_entry)}</td><td class="r ${(f.slip_pts||0)>=0?'up':'down'}">${sg(f.slip_pts)}<br><span class="muted">${f.slip_r!=null?sg(f.slip_r)+'R':''}</span></td><td class="r">${esc(f.exit_kind)}<br><span class="${(f.r||0)>=0?'up':'down'}">${f.r!=null?sg(f.r)+'R':''} ${money(parseFloat(f.pnl))}</span></td></tr>`).join('')}</table><div class="honest">Slip = price the bot saw vs the broker fill (+ = better). Exit is read from where the trade closed vs its last stop.</div>`:'<div class="empty">No closed trades with broker fills yet (recorded from this update on).</div>';
   $('clog').innerHTML=(b.control_log||[]).length?`<table>${b.control_log.map(x=>`<tr><td>${nyT(x.time)}</td><td>${esc(x.what)}</td></tr>`).join('')}</table>`:'<div class="empty">No changes from the desk yet.</div>';
   $('kAcct').textContent=b.account_id??'';
 }
