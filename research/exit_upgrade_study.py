@@ -34,6 +34,7 @@ Run in /opt/atlas-research, one job per process (1 GB box), resumable:
 from __future__ import annotations
 
 import copy
+import gc
 import os
 import sys
 
@@ -84,10 +85,17 @@ def mfe_r(df, t) -> float:
     return float(t.side * (seg - t.entry) / risk) if risk else 0.0
 
 
-def run_job(label: str, ds: str) -> pd.DataFrame:
+def run_job(label: str, ds: str, part: str = "") -> pd.DataFrame:
+    """part "" = whole file; "A"/"B" = only that half of the COMEX file (memory: 1 GB box). Half B loads
+    3 months before 2019 so indicators are warm, and keeps only trades entered from 2019 on."""
     model, tf, params, partial = SETUPS[label]
     base = load_csv(DATA[ds])
     mid = base.index[0] + (base.index[-1] - base.index[0]) / 2
+    cut = pd.Timestamp("2019-01-01", tz="UTC")
+    if part == "A":
+        base = base[base.index < cut]
+    elif part == "B":
+        base = base[base.index >= cut - pd.Timedelta(days=92)]
     df = base if tf == "5m" else resample(base, tf)
     del base
     cfg, inst = research_cfg()
@@ -102,12 +110,17 @@ def run_job(label: str, ds: str) -> pd.DataFrame:
         if not len(t):
             continue
         mode = "half2" if opts == "replay" else (partial or "base")
+        if part == "B":
+            t = t[pd.to_datetime(t["entry_time"], utc=True) >= cut].reset_index(drop=True)
+            if not len(t):
+                continue
         r = [replay(df, tr, inst, mode) for tr in t.itertuples()]
+        gc.collect()
         d = pd.DataFrame({"label": label, "ds": ds, "exit": ex, "entry_time": t["entry_time"].astype(str), "r": r})
         d["half"] = half_of(ds, t["entry_time"], mid)
         d["mfe"] = [mfe_r(df, tr) for tr in t.itertuples()] if ex == "base" else np.nan
         rows.append(d)
-        print(f"{label} {ds} {ex}: {len(t)} trades, {np.sum(r):+.1f}R", flush=True)
+        print(f"{label} {ds}{part} {ex}: {len(t)} trades, {np.sum(r):+.1f}R", flush=True)
     if not rows:
         print(f"{label} {ds}: no trades", flush=True)
         return pd.DataFrame([{"label": label, "ds": ds, "exit": "none", "entry_time": "", "r": np.nan,
@@ -118,16 +131,18 @@ def run_job(label: str, ds: str) -> pd.DataFrame:
 def main_one() -> int:
     done = set()
     if os.path.exists(OUT):
-        x = pd.read_csv(OUT, usecols=["label", "ds"])
-        done = set(zip(x["label"], x["ds"]))
+        x = pd.read_csv(OUT, usecols=["label", "ds", "job"])
+        done = set(x["job"])
     started = set(open(STARTED).read().split()) if os.path.exists(STARTED) else set()
-    todo = [(lab, ds) for lab in SETUPS for ds in DATA if (lab, ds) not in done and f"{lab}|{ds}" not in started]
+    jobs = [(lab, ds, p) for lab in SETUPS for ds, p in (("G", ""), ("C", "A"), ("C", "B"))]
+    todo = [j for j in jobs if "|".join(j) not in done and "|".join(j) not in started]
     if not todo:
         return 3
-    lab, ds = todo[0]
+    lab, ds, p = todo[0]
     with open(STARTED, "a") as f:
-        f.write(f"{lab}|{ds}\n")
-    d = run_job(lab, ds)
+        f.write("|".join(todo[0]) + "\n")
+    d = run_job(lab, ds, p)
+    d["job"] = "|".join(todo[0])
     d.to_csv(OUT, mode="a", header=not os.path.exists(OUT), index=False)
     return 0
 
