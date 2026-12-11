@@ -115,6 +115,50 @@ td.r,th.r{text-align:right}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--down);padding:18px;max-width:420px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px solid var(--line2);color:var(--text);font:14px var(--mono)}
+
+/* ===== Glass theme (2026-12-11): frosted panels, colour only where it matters ===== */
+:root{--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--edge:rgba(255,255,255,.13);--edge2:rgba(255,255,255,.22);
+  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--acc:#ffffff;--acc2:#e9ecf6;--blue:#64a8ff;--violet:#b18cff;--r:18px}
+html,body{background:#070a14}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 15% 10%,rgba(100,168,255,.30),transparent 70%),
+             radial-gradient(35% 30% at 85% 15%,rgba(177,140,255,.26),transparent 70%),
+             radial-gradient(45% 40% at 70% 85%,rgba(62,207,142,.16),transparent 70%),
+             radial-gradient(40% 35% at 10% 80%,rgba(242,166,90,.16),transparent 70%);filter:blur(30px)}
+.panel,.tab,.chip,dialog,.toast{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 30px rgba(0,0,0,.25)}
+.panel.corner::before,.panel.corner::after{display:none}
+.panel{overflow:hidden}
+.ph{border-bottom:1px solid var(--line)}
+.ph .dot{border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.tab{border-radius:14px}.tab.on{background:var(--glass2);border-color:var(--edge2)}
+.chip{border-radius:999px;padding:4px 11px}
+.tile{border-top:1px solid var(--edge)}
+.logo{border-radius:12px;border:1px solid var(--edge2);background:linear-gradient(135deg,rgba(100,168,255,.35),rgba(177,140,255,.35));color:#fff}
+.tag,.btn,.sw{border-radius:999px}.sw::after{border-radius:50%}
+.btn{background:var(--glass2);border-color:var(--edge)}
+.btn.acc{background:#fff;color:#0b0f1c}
+.tfbar button{border-radius:10px}.tfbar button.on{color:#fff;background:var(--glass2);border-color:var(--edge)}
+.ck .m{border-radius:50%}
+.meter{border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08)}
+.honest{border-left:2px solid var(--violet);border-radius:0 10px 10px 0;background:rgba(177,140,255,.06)}
+.lock{border-radius:12px}
+dialog input{border-radius:10px}
+/* What matters now: the only coloured cards on the page */
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px}
+.nc{position:relative;padding:12px 14px;border-radius:var(--r);background:var(--glass);border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);overflow:hidden}
+.nc .k{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.nc .v{font:700 20px var(--sans);margin-top:4px;letter-spacing:-.01em}
+.nc .s{font:12px var(--mono);color:var(--mut);margin-top:3px}
+.nc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:.3s}
+.nc.g{border-color:rgba(62,207,142,.55)}.nc.g::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(62,207,142,.28),transparent 60%)}.nc.g .v{color:#7dffc0}
+.nc.r{border-color:rgba(255,107,107,.6)}.nc.r::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(255,107,107,.30),transparent 60%)}.nc.r .v{color:#ff9c9c}
+.nc.a{border-color:rgba(255,209,102,.6)}.nc.a::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(255,209,102,.26),transparent 60%)}.nc.a .v{color:#ffe08a}
+.nc.b{border-color:rgba(100,168,255,.6)}.nc.b::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(100,168,255,.30),transparent 60%)}.nc.b .v{color:#a9cdff}
+@media (max-width:700px){.wrap{padding:10px}.nc .v{font-size:18px}.now{grid-template-columns:1fr 1fr}.nc{padding:10px 12px}
+  .tabs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.tab{flex:0 0 140px;scroll-snap-align:start}}
 </style></head>
 <body><div class="wrap">
 
@@ -126,14 +170,13 @@ dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px 
   <div class="clock"><div class="s" id="sessName">—</div><div class="e" id="sessEnd">—</div><div class="e" id="nyTime">—</div></div>
 </div>
 <div class="chips" id="chips"></div>
+<div class="now" id="now"></div>
 <div class="tabs" id="tabs"></div>
 
 <div class="tiles">
   <div class="panel tile"><div class="lbl" id="tName">Price</div><div class="v" id="tPrice">—</div><div class="s" id="tChg">—</div></div>
-  <div class="panel tile"><div class="lbl">Bias (4H + daily)</div><div class="v" id="tBias">—</div><div class="s" id="tBiasS">—</div></div>
   <div class="panel tile"><div class="lbl">Nearest above</div><div class="v" id="tAbove">—</div><div class="s" id="tAboveS">—</div></div>
   <div class="panel tile"><div class="lbl">Nearest below</div><div class="v" id="tBelow">—</div><div class="s" id="tBelowS">—</div></div>
-  <div class="panel tile"><div class="lbl">Next news</div><div class="v" id="tNews">—</div><div class="s" id="tNewsS">—</div></div>
 </div>
 
 
@@ -177,7 +220,7 @@ dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px 
 </div>
 
 <div class="honest" style="margin-top:14px">This desk shows where YOUR rules line up. It is a read, not a proven signal: over 16 years of gold, the daily Fib + 1m
-extreme-RSI version lost −98R and all your pieces stacked together lost −129R after costs. The scorecard keeps every read honest. The page can
+extreme-RSI version lost −98R and all your pieces stacked together lost −129R after costs. The page can
 switch the bot safer at any time, never riskier during a cool-down, and it has no risk-size control.</div>
 </div>
 
@@ -205,9 +248,9 @@ function toast(msg,bad){const t=$('toast');t.textContent=msg;t.style.borderColor
 
 /* ---------------- chart ---------------- */
 const chart=LightweightCharts.createChart($('chart'),{
-  layout:{background:{color:'#191e30'},textColor:'#8b91ab',fontFamily:"'JetBrains Mono',monospace",fontSize:11},
-  grid:{vertLines:{color:'#232a43'},horzLines:{color:'#232a43'}},
-  rightPriceScale:{borderColor:'#2b3250'},timeScale:{borderColor:'#2b3250',timeVisible:true,secondsVisible:false},
+  layout:{background:{color:'transparent'},textColor:'#8b91ab',fontFamily:"'JetBrains Mono',monospace",fontSize:11},
+  grid:{vertLines:{color:'rgba(255,255,255,0.05)'},horzLines:{color:'rgba(255,255,255,0.05)'}},
+  rightPriceScale:{borderColor:'rgba(255,255,255,0.12)'},timeScale:{borderColor:'rgba(255,255,255,0.12)',timeVisible:true,secondsVisible:false},
   crosshair:{mode:0},autoSize:true});
 const candles=chart.addCandlestickSeries({upColor:'#3ecf8e',downColor:'#ff6b6b',borderVisible:false,wickUpColor:'#3ecf8e',wickDownColor:'#ff6b6b'});
 const vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'v',color:'#2b3250'});
@@ -287,13 +330,13 @@ function render(d){
   $('tName').textContent=s.name;$('tPrice').textContent=fx(s.price);
   const ch=s.change_today;$('tChg').innerHTML=ch?`<span class="${ch.points>=0?'up':'down'}">${ch.points>=0?'+':''}${fmt(ch.points,dp(s.price))} (${fmt(ch.pct,2)}%)</span> since 18:00 open`:'—';
   if(s.broker_price!=null)$('tChg').innerHTML+=` · broker ${fx(s.broker_price)}`;
-  $('tBias').innerHTML=`<span class="${biasCls(s.bias.bias)}">${s.bias.bias.toUpperCase()}</span>`;
-  $('tBiasS').textContent=`D ${s.bias.daily} · 4H ${s.bias.h4} · 1H ${s.bias.h1} · ${s.bias.array||''}`;
+  if($('tBias'))$('tBias').innerHTML=`<span class="${biasCls(s.bias.bias)}">${s.bias.bias.toUpperCase()}</span>`;
+  if($('tBiasS'))$('tBiasS').textContent=`D ${s.bias.daily} · 4H ${s.bias.h4} · 1H ${s.bias.h1} · ${s.bias.array||''}`;
   const A=s.nearest_above,B=s.nearest_below;
   $('tAbove').textContent=A?fx(A.price):'—';$('tAboveS').textContent=A?`${A.name} · +${fmt(A.price-s.price,dp(s.price))}`:'';
   $('tBelow').textContent=B?fx(B.price):'—';$('tBelowS').textContent=B?`${B.name} · −${fmt(s.price-B.price,dp(s.price))}`:'';
-  $('tNews').textContent=n.blackout?'BLACKOUT':n.minutes_to!=null?mins(n.minutes_to):'none';
-  $('tNews').style.color=n.blackout?'var(--down)':'';$('tNewsS').textContent=n.next_title?`${n.next_title} · ${nyT(n.next_time)}`:'no red-folder event this week';
+  if($('tNews')){$('tNews').textContent=n.blackout?'BLACKOUT':n.minutes_to!=null?mins(n.minutes_to):'none';
+  $('tNews').style.color=n.blackout?'var(--down)':'';$('tNewsS').textContent=n.next_title?`${n.next_title} · ${nyT(n.next_time)}`:'no red-folder event this week';}
   // checklist
   const c=s.checklist;
   $('ckDir').textContent=c.direction?c.direction.toUpperCase():'NO BIAS';$('ckDir').className='tag '+(c.direction||'');
@@ -318,12 +361,33 @@ function render(d){
   // news
   $('news').innerHTML=n.upcoming.length?`<table>${n.upcoming.map(e=>`<tr><td>${nyT(e.time)}</td><td>${esc(e.title)}</td></tr>`).join('')}</table>
     <div class="honest">No new bot entries ${n.minutes_before} min before to ${n.minutes_after} min after each one; open trades are closed.</div>`:'<div class="empty">No red-folder USD events left this week.</div>';
-  renderBot(b);
+  renderBot(b);renderNow(d);
   const rc=d.record||{};
   $('record').innerHTML=`${(rc.manual_account||[]).length?`<div class="lbl">Your manual account</div><div class="gr" style="margin-top:6px">${rc.manual_account.map(x=>`<span class="k">${esc(x.label)}</span><span class="${x.good?'up':'down'}">${esc(x.value)}</span>`).join('')}</div>`:''}
     ${(rc.rules||[]).length?`<div class="lbl">Guardrails you set</div><ul style="margin:6px 0 10px;padding-left:18px;font:12.5px var(--mono)">${rc.rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${(rc.tests||[]).length?`<div class="lbl">16-year tests</div><table style="margin-top:4px">${rc.tests.map(x=>`<tr><td>${esc(x.label)}</td><td class="r ${/FAIL/.test(x.value)?'down':'up'}">${esc(x.value)}</td></tr>`).join('')}</table>`:''}`;
   drawChart(s);
+}
+function renderNow(d){ // "What matters now": colour only when something needs your attention
+  const b=d.bot||{},n=d.news||{},s=d.snap||{},cards=[];
+  const pos=(b.account&&b.account.positions)||[],mine=pos.filter(p=>p.bot);
+  const pnl=mine.reduce((a,p)=>a+(p.pnl||0),0);
+  cards.push(mine.length?[pnl>=0?'g':'r','Bot in a trade',`${pnl>=0?'+':''}${money(pnl)}`,mine.map(p=>`${p.strategy} ${p.side} @ ${fx(p.entry)}`).join(' · ')]
+                        :['','Bot position','Flat','waiting for a setup']);
+  const dz=b.decisions||[],last=dz.find(x=>x.result==='entered')||dz[0];
+  const age=last?(Date.now()-new Date(last.time))/60000:null;
+  cards.push(last?[last.result==='entered'&&age<180?'b':'','Latest bot play',`${last.strategy} ${last.side}`,
+    `${last.result}${last.reason?': '+last.reason:''} · ${nyT(last.time)}`]:['','Latest bot play','None yet','the Why log fills as signals fire']);
+  const cd=cdLeft(b);
+  cards.push(b.killed||b.locked_today?['r','Guardrails',b.killed?'STOPPED':'Locked today',b.killed?'emergency stop is on':esc(b.controls.lockout_reason||'')]
+    :cd!=null?['a','Cool-down',mins(cd),'no new trades until it ends; no revenge trade']
+    :b.controls&&b.controls.paused?['a','Guardrails','Paused','new entries paused from the desk']:['','Guardrails','Armed',`risk ${b.risk_per_trade_pct??'—'}% per trade`]);
+  cards.push(n.blackout?['r','News','BLACKOUT',`${esc(n.next_title||'')} · bot is flat and waiting`]
+    :n.minutes_to!=null&&n.minutes_to<=60?['a','News in',mins(n.minutes_to),`${esc(n.next_title||'')} · ${nyT(n.next_time)}`]
+    :['','Next news',n.minutes_to!=null?mins(n.minutes_to):'None',n.next_title?`${esc(n.next_title)} · ${nyT(n.next_time)}`:'no red-folder event this week']);
+  const bb=(s.bias&&s.bias.bias)||'neutral';
+  cards.push([/bull/.test(bb)?'g':/bear/.test(bb)?'r':'','Bias 4H + daily',bb.toUpperCase(),s.bias?`D ${s.bias.daily} · 4H ${s.bias.h4} · ${s.bias.array||''}`:'']);
+  $('now').innerHTML=cards.map(([c,k,v,t])=>`<div class="nc ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join('');
 }
 function cdLeft(b){ // the bot's own countdown first, else the desk's estimate from the last loss
   if(b.cooldown_left_min!=null)return b.cooldown_left_min;
