@@ -494,13 +494,13 @@ def test_no_partial_rule_means_no_partial(cfg):
     assert runner._partial_exit(pid, runner.tracked[pid], broker.positions()[0], "NAS100") is None
 
 
-def test_live_config_partial_only_on_reversal():
+def test_live_config_partial_only_on_evening_sweep():
     from atlas_trader.config import load_config
     c = load_config("config/default.yaml")
     rules = {s.id: s.partial for s in c.strategies}
-    assert rules["reversal_trail_1m"] == {"at_r": 0.5, "fraction": 0.5, "breakeven": True}
+    assert "reversal_trail_1m" not in rules          # off since 2026-12-11 (docs/RESULTS_LIVE_LINEUP_2026-12-11.md)
     assert rules["session_sweep_evening"] == {"at_r": 1.0, "fraction": 0.5, "breakeven": True}
-    assert all(v is None for k, v in rules.items() if k not in ("reversal_trail_1m", "session_sweep_evening"))
+    assert all(v is None for k, v in rules.items() if k != "session_sweep_evening")
     ev = next(s for s in c.strategies if s.id == "session_sweep_evening")
     assert ev.trail_own_tf and ev.params["hours"] == "00:00-23:59" and ev.timeframe == "15m"
     # nothing else trades the evening

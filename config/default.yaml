@@ -168,15 +168,19 @@ strategies:
   # trades), and only at 08-11 NY. Every all-hours version lost. The other 14 were removed from
   # the bot (code kept). Order = priority: the 3 proven setups above come first.
   # ======================================================================================
-  - name: reversal_trail            # Card 5: fast move + extreme RSI -> CHoCH, target 50% of the move
-    label: reversal_trail_1m        # re-test: 123 trades, 69.1% wins, +0.085R (A +0.025, B +0.143), t 1.21
-    instruments: [XAUUSD.R]
-    timeframe: 1m
-    history_bars: 600
-    params: {move_atr: 5.0, rsi_level: 25, target: half_move, spike_atr: 0.0, hours: "00:00-23:59"}
-    # "Merge B" exit (Ricardo, 2026-11-13): bank half at +0.5R, stop on the rest to breakeven.
-    # research/exit_options_study.py, 08-11: 76.4% wins, +12.3R vs 68.3% / +9.6R with the plain exit.
-    partial: {at_r: 0.5, fraction: 0.5, breakeven: true}
+  # reversal_trail_1m OFF 2026-12-11 (merged with Ricardo's OK) after research/live_lineup_study.py PASSED the "off" test:
+  # live -0.04R/trade over 9 trades (broker fills); the main-slot lineup without it earned +12.8R / +16.8R more
+  # in both halves of the 13-month 1m data. docs/RESULTS_LIVE_LINEUP_2026-12-11.md. Block kept below, commented.
+  # - name: reversal_trail            # Card 5: fast move + extreme RSI -> CHoCH, target 50% of the move
+  #   label: reversal_trail_1m        # re-test: 123 trades, 69.1% wins, +0.085R (A +0.025, B +0.143), t 1.21
+  #   instruments: [XAUUSD.R]
+  #   timeframe: 1m
+  #   history_bars: 600
+  #   params: {move_atr: 5.0, rsi_level: 25, target: half_move, spike_atr: 0.0, hours: "00:00-23:59"}
+  #   # "Merge B" exit (Ricardo, 2026-11-13): bank half at +0.5R, stop on the rest to breakeven.
+  #   # research/exit_options_study.py, 08-11: 76.4% wins, +12.3R vs 68.3% / +9.6R with the plain exit.
+  #   partial: {at_r: 0.5, fraction: 0.5, breakeven: true}
+
   # symmetrical_triangle REMOVED 2026-11-14 (Ricardo): -6.4R over 151 trades with full costs, 0 for 3 live.
   # Replaced by the session break-and-retest (research/sweep_gate_study.py, 08-11, 5m, 4H trend, trailing):
   # 216 trades, 31% wins, +0.198R/trade, +42.8R (half A +0.355R, half B +0.039R - thin recently).
