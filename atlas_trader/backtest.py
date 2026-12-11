@@ -107,6 +107,41 @@ def runaway_lock(side: int, entry: float, init_stop: float, cur_stop: float, sta
     return None
 
 
+def extra_stop(side: int, entry: float, init_stop: float, cur_stop: float, best: float, last_close: float,
+               atr_now: float, ex: dict) -> float | None:
+    """Research-only exit options (all off unless set in cfg.exits; the live runner does not use them).
+
+    be_at_r          : once the best open profit reaches this x initial risk, stop to breakeven (entry).
+    lock_start_r     : once best profit reaches it, lock `lock_gap_r` less than that (e.g. 1.5 -> lock +0.5R),
+                       then one more `lock_step_r` locked for every further `lock_step_r` of best profit.
+    atr_trail_mult   : once best profit >= `atr_trail_start_r` x risk, stop = best - mult x ATR(14).
+    Decided at the bar close, live from the next bar. The stop never loosens and stays behind price.
+    """
+    risk0 = abs(entry - init_stop)
+    if risk0 <= 0 or np.isnan(best):
+        return None
+    mfe_r = side * (best - entry) / risk0
+    cands = []
+    be = ex.get("be_at_r")
+    if be is not None and mfe_r >= float(be):
+        cands.append(entry)
+    ls = ex.get("lock_start_r")
+    if ls is not None and mfe_r >= float(ls):
+        step = float(ex.get("lock_step_r", 1.0))
+        locked = float(ex.get("lock_gap_r", 1.0))
+        locked = float(ls) - locked + step * np.floor((mfe_r - float(ls)) / step)
+        cands.append(entry + side * locked * risk0)
+    am = ex.get("atr_trail_mult")
+    if am is not None and not np.isnan(atr_now) and mfe_r >= float(ex.get("atr_trail_start_r", 1.0)):
+        cands.append(best - side * float(am) * atr_now)
+    if not cands:
+        return None
+    new = max(cands) if side == 1 else min(cands)
+    if side * (new - cur_stop) > 0 and side * (last_close - new) > 0:
+        return float(new)
+    return None
+
+
 def spike_exit(side: int, entry: float, init_stop: float, spike_pts: float, min_r: float,
                o: float, c: float) -> bool:
     """Take the big gain: the last completed candle moved hard in the trade's favor
@@ -142,6 +177,8 @@ def run_backtest(
     exits = getattr(cfg, "exits", None) or {}
     run_start = exits.get("runaway_start_r")
     run_keep = float(exits.get("runaway_keep", 0.6))
+    extra_on = any(exits.get(k) is not None for k in ("be_at_r", "lock_start_r", "atr_trail_mult"))
+    tp_r = exits.get("tp_r")
 
     idx = df.index
     n = len(df)
@@ -167,6 +204,13 @@ def run_backtest(
     flat_m = _mins(cfg.session.flat_by)
     half_cost = inst.spread_points / 2 + inst.slippage_points
     vpp = inst.value_per_point
+    if extra_on and exits.get("atr_trail_mult") is not None:
+        pc = np.roll(c, 1)
+        pc[0] = c[0]
+        tr = np.maximum(h - l, np.maximum(np.abs(h - pc), np.abs(l - pc)))
+        atr = pd.Series(tr).rolling(14).mean().to_numpy()
+    else:
+        atr = np.full(n, np.nan)
 
     balance = initial
     pos: Trade | None = None
@@ -214,6 +258,9 @@ def run_backtest(
             fill = o[i] + side * half_cost
             if ok and side * (fill - stop) > 0:
                 target = tgt if not np.isnan(tgt) else fill + side * rr * abs(fill - stop)
+                if tp_r is not None:                       # research: cap the target at tp_r x risk
+                    cap = fill + side * float(tp_r) * abs(fill - stop)
+                    target = cap if side * (target - cap) > 0 else target
                 if side * (target - fill) > 0:
                     lots = rm.size(fill, stop, inst, balance, when=ts_open_local)
                     if lots > 0:
@@ -293,6 +340,14 @@ def run_backtest(
             ext = h[i] if pos.side == 1 else l[i]
             pos.best = ext if np.isnan(pos.best) else (max(pos.best, ext) if pos.side == 1 else min(pos.best, ext))
             new = runaway_lock(pos.side, pos.entry, pos.init_stop, pos.stop, run_start, run_keep, pos.best, c[i])
+            if new is not None:
+                pos.stop = new
+                pos.stop_moves += 1
+        if pos is not None and extra_on:
+            ext = h[i] if pos.side == 1 else l[i]
+            if run_start is None or np.isnan(pos.trail_start_r):
+                pos.best = ext if np.isnan(pos.best) else (max(pos.best, ext) if pos.side == 1 else min(pos.best, ext))
+            new = extra_stop(pos.side, pos.entry, pos.init_stop, pos.stop, pos.best, c[i], atr[i], exits)
             if new is not None:
                 pos.stop = new
                 pos.stop_moves += 1
