@@ -334,7 +334,7 @@ class DeskFeed:
             out["chart"] = {"tf": chart_tf, "bars": [
                 [int(t.timestamp()), round(float(r.open), 5), round(float(r.high), 5), round(float(r.low), 5),
                  round(float(r.close), 5), float(r.volume)] for t, r in cb.iterrows()]}
-        self._track_alert(out, now)
+        # desk reads (long/short calls) are no longer logged: 91 reads scored -3R (review 2026-12-11)
         return out
 
     def _change_today(self, df5: pd.DataFrame, now: pd.Timestamp, price: float | None):

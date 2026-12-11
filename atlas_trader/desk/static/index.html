@@ -133,11 +133,9 @@ dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px 
   <div class="panel tile"><div class="lbl">Bias (4H + daily)</div><div class="v" id="tBias">—</div><div class="s" id="tBiasS">—</div></div>
   <div class="panel tile"><div class="lbl">Nearest above</div><div class="v" id="tAbove">—</div><div class="s" id="tAboveS">—</div></div>
   <div class="panel tile"><div class="lbl">Nearest below</div><div class="v" id="tBelow">—</div><div class="s" id="tBelowS">—</div></div>
-  <div class="panel tile"><div class="lbl">Your checklist</div><div class="v" id="tScore">—</div><div class="s" id="tScoreS">—</div><div class="meter"><div id="tScoreM" style="width:0"></div></div></div>
   <div class="panel tile"><div class="lbl">Next news</div><div class="v" id="tNews">—</div><div class="s" id="tNewsS">—</div></div>
 </div>
 
-<div class="panel corner brief"><span class="lbl">● Desk read</span> <span class="lbl" id="briefTime" style="color:var(--dim)"></span><p id="brief">Loading…</p></div>
 
 <div class="grid">
   <div class="col">
@@ -157,19 +155,16 @@ dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px 
     <div class="row3">
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">FVG / order blocks near price</span></div><div class="pb" id="zones"></div></div>
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Daily Fibonacci</span></div><div class="pb" id="fib"></div></div>
-      <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">SMT divergence (15m)</span></div><div class="pb" id="smt"></div></div>
     </div>
     <div class="row3">
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Structure</span></div><div class="pb" id="struct"></div></div>
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Session levels</span></div><div class="pb" id="levels"></div></div>
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Red-folder news (USD)</span></div><div class="pb" id="news"></div></div>
     </div>
-    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Desk reads: honest scorecard</span></div><div class="pb" id="alerts"></div></div>
   </div>
 
   <div class="col">
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Your checklist</span><span class="tag" id="ckDir" style="margin-left:auto">—</span></div><div class="pb" id="checklist"></div></div>
-    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">RSI(14) extremes · buy 16.5–20 · sell 80–85</span></div><div class="pb"><div class="rsi" id="rsi"></div></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Bot · guardrails</span><span class="tag" id="botState" style="margin-left:auto">—</span></div><div class="pb" id="bot"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Your record · your rules</span></div><div class="pb" id="record"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Models</span></div><div class="pb" id="models"></div></div>
@@ -177,7 +172,6 @@ dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px 
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Today's closed trades</span></div><div class="pb" id="today"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Why log · every signal, taken or skipped</span></div><div class="pb" id="why"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Fills · entry vs exit</span></div><div class="pb" id="fills"></div></div>
-    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Markets overview</span></div><div class="pb" id="overview"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Control log</span></div><div class="pb" id="clog"></div></div>
   </div>
 </div>
@@ -288,7 +282,7 @@ function render(d){
       <div class="n">${esc(i.name)}</div><div class="p">${i.available?fx(o.price):'not on broker'}</div>
       <div class="c">${ch?`<span class="${ch.points>=0?'up':'down'}">${ch.points>=0?'+':''}${fmt(ch.pct,2)}%</span>`:''} <span class="${biasCls(o.bias)}">${o.bias||''}</span></div></button>`}).join('');
   document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.disabled)return;S.key=t.dataset.k;localStorage.setItem('desk.key',S.key);fitKey='';load()});
-  if(!s.available){$('brief').textContent=s.error||'Not available.';return}
+  if(!s.available){return}
   // tiles
   $('tName').textContent=s.name;$('tPrice').textContent=fx(s.price);
   const ch=s.change_today;$('tChg').innerHTML=ch?`<span class="${ch.points>=0?'up':'down'}">${ch.points>=0?'+':''}${fmt(ch.points,dp(s.price))} (${fmt(ch.pct,2)}%)</span> since 18:00 open`:'—';
@@ -298,17 +292,12 @@ function render(d){
   const A=s.nearest_above,B=s.nearest_below;
   $('tAbove').textContent=A?fx(A.price):'—';$('tAboveS').textContent=A?`${A.name} · +${fmt(A.price-s.price,dp(s.price))}`:'';
   $('tBelow').textContent=B?fx(B.price):'—';$('tBelowS').textContent=B?`${B.name} · −${fmt(s.price-B.price,dp(s.price))}`:'';
-  const c=s.checklist;$('tScore').textContent=`${c.score} of ${c.of}`;$('tScoreS').textContent=c.direction?`${c.direction} read`:'no direction';
-  $('tScoreM').style.width=(c.score/c.of*100)+'%';
   $('tNews').textContent=n.blackout?'BLACKOUT':n.minutes_to!=null?mins(n.minutes_to):'none';
   $('tNews').style.color=n.blackout?'var(--down)':'';$('tNewsS').textContent=n.next_title?`${n.next_title} · ${nyT(n.next_time)}`:'no red-folder event this week';
-  $('brief').textContent=s.brief;$('briefTime').textContent=nyT(s.time)+' NY';
   // checklist
+  const c=s.checklist;
   $('ckDir').textContent=c.direction?c.direction.toUpperCase():'NO BIAS';$('ckDir').className='tag '+(c.direction||'');
   $('checklist').innerHTML=c.checks.map((x,i)=>`<div class="ck ${x.ok?'ok':''}"><div class="m">${x.ok?'✓':i+1}</div><div><div class="t">${esc(x.label)}</div><div class="d">${esc(x.detail)}</div></div></div>`).join('');
-  // rsi
-  const zt={buy:'BUY ZONE',sell:'SELL ZONE',past_buy:'below 16.5',past_sell:'above 85',neutral:'—',none:'no data'};
-  $('rsi').innerHTML=s.rsi.map(r=>`<div class="${r.zone}"><div class="tf">${r.tf}</div><div class="v">${r.rsi??'—'}</div><div class="z">${zt[r.zone]}</div></div>`).join('');
   // zones
   $('zones').innerHTML=s.zones.length?`<table><tr><th>TF</th><th>Type</th><th class="r">Top</th><th class="r">Bottom</th><th class="r">Away</th></tr>${
     s.zones.slice(0,8).map(z=>{const away=s.price>z.top?s.price-z.top:s.price<z.bottom?z.bottom-s.price:0;
@@ -321,8 +310,6 @@ function render(d){
     <span class="k">Solid 4H candle</span><span>${s.solid.dir==='none'?esc(s.solid.reason):`${s.solid.dir.toUpperCase()} · ${nyT(s.solid.candle)}`}</span>
     ${s.solid.retest_level!=null?`<span class="k">Retest level</span><span>${fx(s.solid.retest_level)} ${s.solid.retesting?'<b class="up">retesting</b>':''}</span>`:''}</div>
     <table>${Object.entries(f.levels).sort((a,b)=>parseFloat(a[0])-parseFloat(b[0])).map(([k,v])=>`<tr><td>${k}</td><td class="r">${fx(v)}</td></tr>`).join('')}</table>`:'<div class="empty">No confirmed daily swing leg yet.</div>';
-  // smt
-  $('smt').innerHTML=(d.smt||[]).map(x=>`<div class="ck"><div><div class="t">${esc(x.a)} vs ${esc(x.b)}${x.inverse?' (inverse)':''} <span class="tag ${x.signal==='bullish'?'bull':x.signal==='bearish'?'bear':''}">${x.signal}</span></div><div class="d">${esc(x.detail)}</div></div></div>`).join('')||'<div class="empty">No pairs.</div>';
   // structure
   $('struct').innerHTML=`<table>${Object.entries(s.structure).map(([tf,x])=>`<tr><td>${tf}</td><td><span class="tag ${x.trend==='up'?'bull':x.trend==='down'?'bear':''}">${x.trend}</span></td><td class="muted">${x.last_break?`${x.last_break.kind} ${x.last_break.dir} @ ${fx(x.last_break.level)}`:''}</td></tr>`).join('')}</table>`;
   // levels
@@ -331,20 +318,11 @@ function render(d){
   // news
   $('news').innerHTML=n.upcoming.length?`<table>${n.upcoming.map(e=>`<tr><td>${nyT(e.time)}</td><td>${esc(e.title)}</td></tr>`).join('')}</table>
     <div class="honest">No new bot entries ${n.minutes_before} min before to ${n.minutes_after} min after each one; open trades are closed.</div>`:'<div class="empty">No red-folder USD events left this week.</div>';
-  // alerts
-  const al=d.alerts,sc=al.score;
-  $('alerts').innerHTML=`<div class="gr" style="grid-template-columns:repeat(4,auto);justify-content:start;gap:4px 18px">
-     <span class="k">Scored</span><span>${sc.n}</span><span class="k">Reached 2R</span><span class="up">${sc.wins}</span>
-     <span class="k">Stopped</span><span class="down">${sc.stopped}</span><span class="k">Net</span><span class="${sc.net_r>=0?'up':'down'}">${sc.net_r>=0?'+':''}${sc.net_r}R</span></div>
-    ${al.rows.length?`<table><tr><th>When (NY)</th><th>Market</th><th>Read</th><th class="r">Price</th><th>Checks</th><th>Outcome</th></tr>${al.rows.map(r=>`<tr><td>${nyT(r.time)}</td><td>${esc(r.name)}</td><td><span class="tag ${r.dir}">${r.dir}</span></td><td class="r">${fx(r.price)}</td><td>${r.score}/${r.of}${r.missing.length?` <span class="muted">missing: ${esc(r.missing.join(', '))}</span>`:''}</td><td class="${r.outcome==='reached 2R'?'up':r.outcome==='stopped'?'down':'muted'}">${r.outcome}</td></tr>`).join('')}</table>`:'<div class="empty">No reads logged yet. A read is logged when 5 of your 6 checks line up outside a news blackout.</div>'}
-    <div class="honest">Scoring: from the read's price, 2 × ATR(15m) your way before 1 × ATR against = "reached 2R". Rough, but it never hides a loss.</div>`;
   renderBot(b);
   const rc=d.record||{};
   $('record').innerHTML=`${(rc.manual_account||[]).length?`<div class="lbl">Your manual account</div><div class="gr" style="margin-top:6px">${rc.manual_account.map(x=>`<span class="k">${esc(x.label)}</span><span class="${x.good?'up':'down'}">${esc(x.value)}</span>`).join('')}</div>`:''}
     ${(rc.rules||[]).length?`<div class="lbl">Guardrails you set</div><ul style="margin:6px 0 10px;padding-left:18px;font:12.5px var(--mono)">${rc.rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${(rc.tests||[]).length?`<div class="lbl">16-year tests</div><table style="margin-top:4px">${rc.tests.map(x=>`<tr><td>${esc(x.label)}</td><td class="r ${/FAIL/.test(x.value)?'down':'up'}">${esc(x.value)}</td></tr>`).join('')}</table>`:''}`;
-  // overview
-  $('overview').innerHTML=`<table><tr><th>Market</th><th class="r">Price</th><th>Bias</th><th>RSI 15m / 4H</th></tr>${(d.overview||[]).map(o=>o.available?`<tr><td>${esc(o.name)}</td><td class="r">${fx(o.price)}</td><td class="${biasCls(o.bias)}">${o.bias}</td><td>${o.rsi.map(r=>`<span class="${r.zone.includes('buy')?'up':r.zone.includes('sell')?'down':'muted'}">${r.rsi??'—'}</span>`).join(' / ')}</td></tr>`:`<tr><td>${esc(o.name)}</td><td class="muted" colspan="3">not on the broker</td></tr>`).join('')}</table>`;
   drawChart(s);
 }
 function cdLeft(b){ // the bot's own countdown first, else the desk's estimate from the last loss
