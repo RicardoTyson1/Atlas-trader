@@ -115,6 +115,50 @@ td.r,th.r{text-align:right}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--down);padding:18px;max-width:420px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px solid var(--line2);color:var(--text);font:14px var(--mono)}
+
+/* ===== Glass theme (2026-12-11): frosted panels, colour only where it matters ===== */
+:root{--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.09);--edge:rgba(255,255,255,.13);--edge2:rgba(255,255,255,.22);
+  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--acc:#ffffff;--acc2:#e9ecf6;--blue:#64a8ff;--violet:#b18cff;--r:18px}
+html,body{background:#070a14}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 15% 10%,rgba(100,168,255,.30),transparent 70%),
+             radial-gradient(35% 30% at 85% 15%,rgba(177,140,255,.26),transparent 70%),
+             radial-gradient(45% 40% at 70% 85%,rgba(62,207,142,.16),transparent 70%),
+             radial-gradient(40% 35% at 10% 80%,rgba(242,166,90,.16),transparent 70%);filter:blur(30px)}
+.panel,.tab,.chip,dialog,.toast{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 30px rgba(0,0,0,.25)}
+.panel.corner::before,.panel.corner::after{display:none}
+.panel{overflow:hidden}
+.ph{border-bottom:1px solid var(--line)}
+.ph .dot{border-radius:50%;background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.tab{border-radius:14px}.tab.on{background:var(--glass2);border-color:var(--edge2)}
+.chip{border-radius:999px;padding:4px 11px}
+.tile{border-top:1px solid var(--edge)}
+.logo{border-radius:12px;border:1px solid var(--edge2);background:linear-gradient(135deg,rgba(100,168,255,.35),rgba(177,140,255,.35));color:#fff}
+.tag,.btn,.sw{border-radius:999px}.sw::after{border-radius:50%}
+.btn{background:var(--glass2);border-color:var(--edge)}
+.btn.acc{background:#fff;color:#0b0f1c}
+.tfbar button{border-radius:10px}.tfbar button.on{color:#fff;background:var(--glass2);border-color:var(--edge)}
+.ck .m{border-radius:50%}
+.meter{border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08)}
+.honest{border-left:2px solid var(--violet);border-radius:0 10px 10px 0;background:rgba(177,140,255,.06)}
+.lock{border-radius:12px}
+dialog input{border-radius:10px}
+/* What matters now: the only coloured cards on the page */
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px}
+.nc{position:relative;padding:12px 14px;border-radius:var(--r);background:var(--glass);border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);overflow:hidden}
+.nc .k{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.nc .v{font:700 20px var(--sans);margin-top:4px;letter-spacing:-.01em}
+.nc .s{font:12px var(--mono);color:var(--mut);margin-top:3px}
+.nc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:.3s}
+.nc.g{border-color:rgba(62,207,142,.55)}.nc.g::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(62,207,142,.28),transparent 60%)}.nc.g .v{color:#7dffc0}
+.nc.r{border-color:rgba(255,107,107,.6)}.nc.r::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(255,107,107,.30),transparent 60%)}.nc.r .v{color:#ff9c9c}
+.nc.a{border-color:rgba(255,209,102,.6)}.nc.a::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(255,209,102,.26),transparent 60%)}.nc.a .v{color:#ffe08a}
+.nc.b{border-color:rgba(100,168,255,.6)}.nc.b::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(100,168,255,.30),transparent 60%)}.nc.b .v{color:#a9cdff}
+@media (max-width:700px){.wrap{padding:10px}.nc .v{font-size:18px}.now{grid-template-columns:1fr 1fr}.nc{padding:10px 12px}
+  .tabs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.tab{flex:0 0 140px;scroll-snap-align:start}}
 </style></head>
 <body><div class="wrap">
 
@@ -126,18 +170,15 @@ dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px 
   <div class="clock"><div class="s" id="sessName">—</div><div class="e" id="sessEnd">—</div><div class="e" id="nyTime">—</div></div>
 </div>
 <div class="chips" id="chips"></div>
+<div class="now" id="now"></div>
 <div class="tabs" id="tabs"></div>
 
 <div class="tiles">
   <div class="panel tile"><div class="lbl" id="tName">Price</div><div class="v" id="tPrice">—</div><div class="s" id="tChg">—</div></div>
-  <div class="panel tile"><div class="lbl">Bias (4H + daily)</div><div class="v" id="tBias">—</div><div class="s" id="tBiasS">—</div></div>
   <div class="panel tile"><div class="lbl">Nearest above</div><div class="v" id="tAbove">—</div><div class="s" id="tAboveS">—</div></div>
   <div class="panel tile"><div class="lbl">Nearest below</div><div class="v" id="tBelow">—</div><div class="s" id="tBelowS">—</div></div>
-  <div class="panel tile"><div class="lbl">Your checklist</div><div class="v" id="tScore">—</div><div class="s" id="tScoreS">—</div><div class="meter"><div id="tScoreM" style="width:0"></div></div></div>
-  <div class="panel tile"><div class="lbl">Next news</div><div class="v" id="tNews">—</div><div class="s" id="tNewsS">—</div></div>
 </div>
 
-<div class="panel corner brief"><span class="lbl">● Desk read</span> <span class="lbl" id="briefTime" style="color:var(--dim)"></span><p id="brief">Loading…</p></div>
 
 <div class="grid">
   <div class="col">
@@ -157,31 +198,29 @@ dialog input{width:100%;padding:8px;margin:10px 0;background:#10131f;border:1px 
     <div class="row3">
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">FVG / order blocks near price</span></div><div class="pb" id="zones"></div></div>
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Daily Fibonacci</span></div><div class="pb" id="fib"></div></div>
-      <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">SMT divergence (15m)</span></div><div class="pb" id="smt"></div></div>
     </div>
     <div class="row3">
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Structure</span></div><div class="pb" id="struct"></div></div>
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Session levels</span></div><div class="pb" id="levels"></div></div>
       <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Red-folder news (USD)</span></div><div class="pb" id="news"></div></div>
     </div>
-    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Desk reads: honest scorecard</span></div><div class="pb" id="alerts"></div></div>
   </div>
 
   <div class="col">
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Your checklist</span><span class="tag" id="ckDir" style="margin-left:auto">—</span></div><div class="pb" id="checklist"></div></div>
-    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">RSI(14) extremes · buy 16.5–20 · sell 80–85</span></div><div class="pb"><div class="rsi" id="rsi"></div></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Bot · guardrails</span><span class="tag" id="botState" style="margin-left:auto">—</span></div><div class="pb" id="bot"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Your record · your rules</span></div><div class="pb" id="record"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Models</span></div><div class="pb" id="models"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Open trades</span></div><div class="pb" id="positions"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Today's closed trades</span></div><div class="pb" id="today"></div></div>
-    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Markets overview</span></div><div class="pb" id="overview"></div></div>
+    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Why log · every signal, taken or skipped</span></div><div class="pb" id="why"></div></div>
+    <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Fills · entry vs exit</span></div><div class="pb" id="fills"></div></div>
     <div class="panel corner"><div class="ph"><span class="dot"></span><span class="lbl">Control log</span></div><div class="pb" id="clog"></div></div>
   </div>
 </div>
 
 <div class="honest" style="margin-top:14px">This desk shows where YOUR rules line up. It is a read, not a proven signal: over 16 years of gold, the daily Fib + 1m
-extreme-RSI version lost −98R and all your pieces stacked together lost −129R after costs. The scorecard keeps every read honest. The page can
+extreme-RSI version lost −98R and all your pieces stacked together lost −129R after costs. The page can
 switch the bot safer at any time, never riskier during a cool-down, and it has no risk-size control.</div>
 </div>
 
@@ -209,9 +248,9 @@ function toast(msg,bad){const t=$('toast');t.textContent=msg;t.style.borderColor
 
 /* ---------------- chart ---------------- */
 const chart=LightweightCharts.createChart($('chart'),{
-  layout:{background:{color:'#191e30'},textColor:'#8b91ab',fontFamily:"'JetBrains Mono',monospace",fontSize:11},
-  grid:{vertLines:{color:'#232a43'},horzLines:{color:'#232a43'}},
-  rightPriceScale:{borderColor:'#2b3250'},timeScale:{borderColor:'#2b3250',timeVisible:true,secondsVisible:false},
+  layout:{background:{color:'transparent'},textColor:'#8b91ab',fontFamily:"'JetBrains Mono',monospace",fontSize:11},
+  grid:{vertLines:{color:'rgba(255,255,255,0.05)'},horzLines:{color:'rgba(255,255,255,0.05)'}},
+  rightPriceScale:{borderColor:'rgba(255,255,255,0.12)'},timeScale:{borderColor:'rgba(255,255,255,0.12)',timeVisible:true,secondsVisible:false},
   crosshair:{mode:0},autoSize:true});
 const candles=chart.addCandlestickSeries({upColor:'#3ecf8e',downColor:'#ff6b6b',borderVisible:false,wickUpColor:'#3ecf8e',wickDownColor:'#ff6b6b'});
 const vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'v',color:'#2b3250'});
@@ -286,27 +325,22 @@ function render(d){
       <div class="n">${esc(i.name)}</div><div class="p">${i.available?fx(o.price):'not on broker'}</div>
       <div class="c">${ch?`<span class="${ch.points>=0?'up':'down'}">${ch.points>=0?'+':''}${fmt(ch.pct,2)}%</span>`:''} <span class="${biasCls(o.bias)}">${o.bias||''}</span></div></button>`}).join('');
   document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{if(t.disabled)return;S.key=t.dataset.k;localStorage.setItem('desk.key',S.key);fitKey='';load()});
-  if(!s.available){$('brief').textContent=s.error||'Not available.';return}
+  if(!s.available){return}
   // tiles
   $('tName').textContent=s.name;$('tPrice').textContent=fx(s.price);
   const ch=s.change_today;$('tChg').innerHTML=ch?`<span class="${ch.points>=0?'up':'down'}">${ch.points>=0?'+':''}${fmt(ch.points,dp(s.price))} (${fmt(ch.pct,2)}%)</span> since 18:00 open`:'—';
   if(s.broker_price!=null)$('tChg').innerHTML+=` · broker ${fx(s.broker_price)}`;
-  $('tBias').innerHTML=`<span class="${biasCls(s.bias.bias)}">${s.bias.bias.toUpperCase()}</span>`;
-  $('tBiasS').textContent=`D ${s.bias.daily} · 4H ${s.bias.h4} · 1H ${s.bias.h1} · ${s.bias.array||''}`;
+  if($('tBias'))$('tBias').innerHTML=`<span class="${biasCls(s.bias.bias)}">${s.bias.bias.toUpperCase()}</span>`;
+  if($('tBiasS'))$('tBiasS').textContent=`D ${s.bias.daily} · 4H ${s.bias.h4} · 1H ${s.bias.h1} · ${s.bias.array||''}`;
   const A=s.nearest_above,B=s.nearest_below;
   $('tAbove').textContent=A?fx(A.price):'—';$('tAboveS').textContent=A?`${A.name} · +${fmt(A.price-s.price,dp(s.price))}`:'';
   $('tBelow').textContent=B?fx(B.price):'—';$('tBelowS').textContent=B?`${B.name} · −${fmt(s.price-B.price,dp(s.price))}`:'';
-  const c=s.checklist;$('tScore').textContent=`${c.score} of ${c.of}`;$('tScoreS').textContent=c.direction?`${c.direction} read`:'no direction';
-  $('tScoreM').style.width=(c.score/c.of*100)+'%';
-  $('tNews').textContent=n.blackout?'BLACKOUT':n.minutes_to!=null?mins(n.minutes_to):'none';
-  $('tNews').style.color=n.blackout?'var(--down)':'';$('tNewsS').textContent=n.next_title?`${n.next_title} · ${nyT(n.next_time)}`:'no red-folder event this week';
-  $('brief').textContent=s.brief;$('briefTime').textContent=nyT(s.time)+' NY';
+  if($('tNews')){$('tNews').textContent=n.blackout?'BLACKOUT':n.minutes_to!=null?mins(n.minutes_to):'none';
+  $('tNews').style.color=n.blackout?'var(--down)':'';$('tNewsS').textContent=n.next_title?`${n.next_title} · ${nyT(n.next_time)}`:'no red-folder event this week';}
   // checklist
+  const c=s.checklist;
   $('ckDir').textContent=c.direction?c.direction.toUpperCase():'NO BIAS';$('ckDir').className='tag '+(c.direction||'');
   $('checklist').innerHTML=c.checks.map((x,i)=>`<div class="ck ${x.ok?'ok':''}"><div class="m">${x.ok?'✓':i+1}</div><div><div class="t">${esc(x.label)}</div><div class="d">${esc(x.detail)}</div></div></div>`).join('');
-  // rsi
-  const zt={buy:'BUY ZONE',sell:'SELL ZONE',past_buy:'below 16.5',past_sell:'above 85',neutral:'—',none:'no data'};
-  $('rsi').innerHTML=s.rsi.map(r=>`<div class="${r.zone}"><div class="tf">${r.tf}</div><div class="v">${r.rsi??'—'}</div><div class="z">${zt[r.zone]}</div></div>`).join('');
   // zones
   $('zones').innerHTML=s.zones.length?`<table><tr><th>TF</th><th>Type</th><th class="r">Top</th><th class="r">Bottom</th><th class="r">Away</th></tr>${
     s.zones.slice(0,8).map(z=>{const away=s.price>z.top?s.price-z.top:s.price<z.bottom?z.bottom-s.price:0;
@@ -319,8 +353,6 @@ function render(d){
     <span class="k">Solid 4H candle</span><span>${s.solid.dir==='none'?esc(s.solid.reason):`${s.solid.dir.toUpperCase()} · ${nyT(s.solid.candle)}`}</span>
     ${s.solid.retest_level!=null?`<span class="k">Retest level</span><span>${fx(s.solid.retest_level)} ${s.solid.retesting?'<b class="up">retesting</b>':''}</span>`:''}</div>
     <table>${Object.entries(f.levels).sort((a,b)=>parseFloat(a[0])-parseFloat(b[0])).map(([k,v])=>`<tr><td>${k}</td><td class="r">${fx(v)}</td></tr>`).join('')}</table>`:'<div class="empty">No confirmed daily swing leg yet.</div>';
-  // smt
-  $('smt').innerHTML=(d.smt||[]).map(x=>`<div class="ck"><div><div class="t">${esc(x.a)} vs ${esc(x.b)}${x.inverse?' (inverse)':''} <span class="tag ${x.signal==='bullish'?'bull':x.signal==='bearish'?'bear':''}">${x.signal}</span></div><div class="d">${esc(x.detail)}</div></div></div>`).join('')||'<div class="empty">No pairs.</div>';
   // structure
   $('struct').innerHTML=`<table>${Object.entries(s.structure).map(([tf,x])=>`<tr><td>${tf}</td><td><span class="tag ${x.trend==='up'?'bull':x.trend==='down'?'bear':''}">${x.trend}</span></td><td class="muted">${x.last_break?`${x.last_break.kind} ${x.last_break.dir} @ ${fx(x.last_break.level)}`:''}</td></tr>`).join('')}</table>`;
   // levels
@@ -329,21 +361,33 @@ function render(d){
   // news
   $('news').innerHTML=n.upcoming.length?`<table>${n.upcoming.map(e=>`<tr><td>${nyT(e.time)}</td><td>${esc(e.title)}</td></tr>`).join('')}</table>
     <div class="honest">No new bot entries ${n.minutes_before} min before to ${n.minutes_after} min after each one; open trades are closed.</div>`:'<div class="empty">No red-folder USD events left this week.</div>';
-  // alerts
-  const al=d.alerts,sc=al.score;
-  $('alerts').innerHTML=`<div class="gr" style="grid-template-columns:repeat(4,auto);justify-content:start;gap:4px 18px">
-     <span class="k">Scored</span><span>${sc.n}</span><span class="k">Reached 2R</span><span class="up">${sc.wins}</span>
-     <span class="k">Stopped</span><span class="down">${sc.stopped}</span><span class="k">Net</span><span class="${sc.net_r>=0?'up':'down'}">${sc.net_r>=0?'+':''}${sc.net_r}R</span></div>
-    ${al.rows.length?`<table><tr><th>When (NY)</th><th>Market</th><th>Read</th><th class="r">Price</th><th>Checks</th><th>Outcome</th></tr>${al.rows.map(r=>`<tr><td>${nyT(r.time)}</td><td>${esc(r.name)}</td><td><span class="tag ${r.dir}">${r.dir}</span></td><td class="r">${fx(r.price)}</td><td>${r.score}/${r.of}${r.missing.length?` <span class="muted">missing: ${esc(r.missing.join(', '))}</span>`:''}</td><td class="${r.outcome==='reached 2R'?'up':r.outcome==='stopped'?'down':'muted'}">${r.outcome}</td></tr>`).join('')}</table>`:'<div class="empty">No reads logged yet. A read is logged when 5 of your 6 checks line up outside a news blackout.</div>'}
-    <div class="honest">Scoring: from the read's price, 2 × ATR(15m) your way before 1 × ATR against = "reached 2R". Rough, but it never hides a loss.</div>`;
-  renderBot(b);
+  renderBot(b);renderNow(d);
   const rc=d.record||{};
   $('record').innerHTML=`${(rc.manual_account||[]).length?`<div class="lbl">Your manual account</div><div class="gr" style="margin-top:6px">${rc.manual_account.map(x=>`<span class="k">${esc(x.label)}</span><span class="${x.good?'up':'down'}">${esc(x.value)}</span>`).join('')}</div>`:''}
     ${(rc.rules||[]).length?`<div class="lbl">Guardrails you set</div><ul style="margin:6px 0 10px;padding-left:18px;font:12.5px var(--mono)">${rc.rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${(rc.tests||[]).length?`<div class="lbl">16-year tests</div><table style="margin-top:4px">${rc.tests.map(x=>`<tr><td>${esc(x.label)}</td><td class="r ${/FAIL/.test(x.value)?'down':'up'}">${esc(x.value)}</td></tr>`).join('')}</table>`:''}`;
-  // overview
-  $('overview').innerHTML=`<table><tr><th>Market</th><th class="r">Price</th><th>Bias</th><th>RSI 15m / 4H</th></tr>${(d.overview||[]).map(o=>o.available?`<tr><td>${esc(o.name)}</td><td class="r">${fx(o.price)}</td><td class="${biasCls(o.bias)}">${o.bias}</td><td>${o.rsi.map(r=>`<span class="${r.zone.includes('buy')?'up':r.zone.includes('sell')?'down':'muted'}">${r.rsi??'—'}</span>`).join(' / ')}</td></tr>`:`<tr><td>${esc(o.name)}</td><td class="muted" colspan="3">not on the broker</td></tr>`).join('')}</table>`;
   drawChart(s);
+}
+function renderNow(d){ // "What matters now": colour only when something needs your attention
+  const b=d.bot||{},n=d.news||{},s=d.snap||{},cards=[];
+  const pos=(b.account&&b.account.positions)||[],mine=pos.filter(p=>p.bot);
+  const pnl=mine.reduce((a,p)=>a+(p.pnl||0),0);
+  cards.push(mine.length?[pnl>=0?'g':'r','Bot in a trade',`${pnl>=0?'+':''}${money(pnl)}`,mine.map(p=>`${p.strategy} ${p.side} @ ${fx(p.entry)}`).join(' · ')]
+                        :['','Bot position','Flat','waiting for a setup']);
+  const dz=b.decisions||[],last=dz.find(x=>x.result==='entered')||dz[0];
+  const age=last?(Date.now()-new Date(last.time))/60000:null;
+  cards.push(last?[last.result==='entered'&&age<180?'b':'','Latest bot play',`${last.strategy} ${last.side}`,
+    `${last.result}${last.reason?': '+last.reason:''} · ${nyT(last.time)}`]:['','Latest bot play','None yet','the Why log fills as signals fire']);
+  const cd=cdLeft(b);
+  cards.push(b.killed||b.locked_today?['r','Guardrails',b.killed?'STOPPED':'Locked today',b.killed?'emergency stop is on':esc(b.controls.lockout_reason||'')]
+    :cd!=null?['a','Cool-down',mins(cd),'no new trades until it ends; no revenge trade']
+    :b.controls&&b.controls.paused?['a','Guardrails','Paused','new entries paused from the desk']:['','Guardrails','Armed',`risk ${b.risk_per_trade_pct??'—'}% per trade`]);
+  cards.push(n.blackout?['r','News','BLACKOUT',`${esc(n.next_title||'')} · bot is flat and waiting`]
+    :n.minutes_to!=null&&n.minutes_to<=60?['a','News in',mins(n.minutes_to),`${esc(n.next_title||'')} · ${nyT(n.next_time)}`]
+    :['','Next news',n.minutes_to!=null?mins(n.minutes_to):'None',n.next_title?`${esc(n.next_title)} · ${nyT(n.next_time)}`:'no red-folder event this week']);
+  const bb=(s.bias&&s.bias.bias)||'neutral';
+  cards.push([/bull/.test(bb)?'g':/bear/.test(bb)?'r':'','Bias 4H + daily',bb.toUpperCase(),s.bias?`D ${s.bias.daily} · 4H ${s.bias.h4} · ${s.bias.array||''}`:'']);
+  $('now').innerHTML=cards.map(([c,k,v,t])=>`<div class="nc ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${t}</div></div>`).join('');
 }
 function cdLeft(b){ // the bot's own countdown first, else the desk's estimate from the last loss
   if(b.cooldown_left_min!=null)return b.cooldown_left_min;
@@ -373,6 +417,11 @@ function renderBot(b){
   $('positions').innerHTML=pos.length?`<table><tr><th>Trade</th><th class="r">Entry</th><th class="r">Now</th><th class="r">P&L</th></tr>${pos.map(p=>`<tr><td><span class="tag ${p.side}">${p.side}</span> ${esc(p.symbol)} ${p.qty}<br><span class="muted">${esc(p.strategy)} · ${nyT(p.opened)}</span></td><td class="r">${fx(p.entry)}</td><td class="r">${fx(p.price)}</td><td class="r ${(p.pnl||0)>=0?'up':'down'}">${money(p.pnl)}</td></tr>`).join('')}</table>`:'<div class="empty">Flat.</div>';
   const td=b.today||[];
   $('today').innerHTML=td.length?`<table><tr><th>Closed</th><th>Model</th><th class="r">P&L</th><th class="r">R</th></tr>${td.slice().reverse().map(r=>`<tr><td>${nyT(r.close_time)}</td><td>${esc(r.strategy)} <span class="muted">${esc(r.side)}</span></td><td class="r ${parseFloat(r.pnl)>=0?'up':'down'}">${money(parseFloat(r.pnl))}</td><td class="r">${r.r?parseFloat(r.r).toFixed(2):''}</td></tr>`).join('')}</table>`:'<div class="empty">No closed trades today.</div>';
+  const dz=b.decisions||[];
+  $('why').innerHTML=dz.length?`<table><tr><th>Time</th><th>Signal</th><th>Result · why</th></tr>${dz.map(d=>`<tr><td>${nyT(d.time)}</td><td>${esc(d.strategy)}<br><span class="muted">${esc(d.side)} ${esc(d.symbol)} · SL ${esc(d.stop)}</span></td><td><span class="tag ${d.result==='entered'?'long':(d.result==='error'?'short':'')}">${esc(d.result)}</span> ${esc(d.reason||'')}</td></tr>`).join('')}</table>`:'<div class="empty">No signals logged yet (the log starts with this update).</div>';
+  const fl=b.fills||[];
+  const sg=v=>v==null?'':(v>=0?'+':'')+v;
+  $('fills').innerHTML=fl.length?`<table><tr><th>Trade</th><th class="r">Seen → fill</th><th class="r">Slip</th><th class="r">Exit · R</th></tr>${fl.map(f=>`<tr><td>${esc(f.strategy)} <span class="muted">${String(f.side).trim()==='1'?'long':'short'}</span><br><span class="muted">${nyT(f.close_time)}</span></td><td class="r">${esc(f.signal_price)}<br>${esc(f.fill_entry)}</td><td class="r ${(f.slip_pts||0)>=0?'up':'down'}">${sg(f.slip_pts)}<br><span class="muted">${f.slip_r!=null?sg(f.slip_r)+'R':''}</span></td><td class="r">${esc(f.exit_kind)}<br><span class="${(f.r||0)>=0?'up':'down'}">${f.r!=null?sg(f.r)+'R':''} ${money(parseFloat(f.pnl))}</span></td></tr>`).join('')}</table><div class="honest">Slip = price the bot saw vs the broker fill (+ = better). Exit is read from where the trade closed vs its last stop.</div>`:'<div class="empty">No closed trades with broker fills yet (recorded from this update on).</div>';
   $('clog').innerHTML=(b.control_log||[]).length?`<table>${b.control_log.map(x=>`<tr><td>${nyT(x.time)}</td><td>${esc(x.what)}</td></tr>`).join('')}</table>`:'<div class="empty">No changes from the desk yet.</div>';
   $('kAcct').textContent=b.account_id??'';
 }

@@ -50,6 +50,46 @@ def append_fill(path: str | Path, row: dict) -> None:
         w.writerow({k: row.get(k, "") for k in FILL_FIELDS})
 
 
+DECISION_FIELDS = ["time", "strategy", "symbol", "side", "stop", "result", "reason"]
+
+
+def append_decision(path: str | Path, row: dict) -> None:
+    """One entry decision (state/decisions.csv): every signal the bot acted on or skipped, with why.
+    Shown on the desk's "Why" log. Never raises: a full disk must not stop trading."""
+    try:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        new = not p.exists()
+        with p.open("a", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=DECISION_FIELDS)
+            if new:
+                w.writeheader()
+            w.writerow({k: row.get(k, "") for k in DECISION_FIELDS})
+    except OSError:
+        pass
+
+
+def tail(path: str | Path, n: int) -> list[dict]:
+    """Last n rows of a CSV with a header line, without reading a big file into memory."""
+    p = Path(path)
+    if not p.exists():
+        return []
+    with p.open("rb") as f:
+        header = f.readline().decode()
+        f.seek(0, 2)
+        size, block, data = f.tell(), 8192, b""
+        while size > 0 and data.count(b"\n") <= n + 1:
+            step = min(block, size)
+            size -= step
+            f.seek(size)
+            data = f.read(step) + data
+    lines = [ln for ln in data.decode(errors="replace").splitlines() if ln.strip()]
+    if lines and lines[0] == header.strip():
+        lines = lines[1:]
+    rows = list(csv.DictReader([header] + lines[-n:]))
+    return rows
+
+
 def load(path: str | Path) -> list[dict]:
     p = Path(path)
     if not p.exists():

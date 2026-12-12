@@ -303,7 +303,18 @@ class Runner:
         )
 
     # ------------------------------------------------------------ entries
-    def _try_enter(self, sym, side, stop, target, rr, local, equity, n_open, source,
+    def _try_enter(self, sym, side, stop, target, rr, local, equity, n_open, source, **kw) -> str:
+        """Entry checks + order, and one line in state/decisions.csv saying what happened and why."""
+        res = self._try_enter_inner(sym, side, stop, target, rr, local, equity, n_open, source, **kw)
+        from .journal import append_decision
+        kind, _, why = res.partition(":")
+        append_decision(self.state_dir / "decisions.csv", {
+            "time": str(pd.Timestamp.now(tz="UTC")), "strategy": source, "symbol": sym,
+            "side": "long" if side > 0 else "short", "stop": round(float(stop), 2),
+            "result": kind, "reason": why})
+        return res
+
+    def _try_enter_inner(self, sym, side, stop, target, rr, local, equity, n_open, source,
                    max_bars: float | None = None, trail: tuple[float, float] | None = None,
                    spike: tuple[float, float, int] | None = None, worst_price: float | None = None,
                    tp_note: str | None = None) -> str:

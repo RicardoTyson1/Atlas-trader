@@ -53,8 +53,6 @@ class Desk:
                                  "symbol": i["symbol"]} for i in self.feed.instruments],
                 "snap": snap, "bot": bot, "record": self.feed.cfg.get("record", {}),
                 "news": self.feed.news(self.feed.clock()),
-                "alerts": self.feed.alerts(),
-                "smt": self.cached("smt", 30 if self.feed.live else 120, self.feed.smt),
                 "overview": self.cached("overview", 15 if self.feed.live else 120, self.feed.overview),
             }
 

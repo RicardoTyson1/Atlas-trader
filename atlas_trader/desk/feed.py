@@ -334,7 +334,7 @@ class DeskFeed:
             out["chart"] = {"tf": chart_tf, "bars": [
                 [int(t.timestamp()), round(float(r.open), 5), round(float(r.high), 5), round(float(r.low), 5),
                  round(float(r.close), 5), float(r.volume)] for t, r in cb.iterrows()]}
-        self._track_alert(out, now)
+        # desk reads (long/short calls) are no longer logged: 91 reads scored -3R (review 2026-12-11)
         return out
 
     def _change_today(self, df5: pd.DataFrame, now: pd.Timestamp, price: float | None):
@@ -568,8 +568,40 @@ class DeskFeed:
             "risk_per_trade_pct": self.bot_cfg.risk.risk_per_trade_pct if self.bot_cfg else None,
             "account_id": (self.bot_cfg.tradelocker.get("demo_account_ids") or [None])[0] if self.bot_cfg else None,
         }
+        out["decisions"] = self.decisions()
+        out["fills"] = self.fills()
         out["locked_today"] = ctrl.get("lockout_day") == day
         self.guard_tick(out, now)
+        return out
+
+    def decisions(self, n: int = 25) -> list[dict]:
+        """The bot's latest entry decisions (entered / skipped + why), newest first."""
+        from ..journal import tail
+        return list(reversed(tail(self.state_dir / "decisions.csv", n)))
+
+    def fills(self, n: int = 10) -> list[dict]:
+        """Latest closed trades with the price the bot saw, the broker fills, slippage and how it exited."""
+        from ..journal import tail
+        out = []
+        for r in reversed(tail(self.state_dir / "fills.csv", n)):
+            d = {k: r.get(k, "") for k in ("close_time", "strategy", "symbol", "side", "qty", "signal_price",
+                                           "fill_entry", "fill_exit", "init_stop", "last_stop", "pnl", "source")}
+            try:
+                side = 1 if str(r.get("side")).strip() in ("1", "long", "buy") else -1
+                sig, ent, ext = float(r["signal_price"]), float(r["fill_entry"]), float(r["fill_exit"])
+                st0, st1 = float(r["init_stop"]), float(r["last_stop"])
+                risk = abs(ent - st0)
+                d["slip_pts"] = round(side * (sig - ent), 2)            # + = filled better than seen
+                d["slip_r"] = round(side * (sig - ent) / risk, 3) if risk else None
+                d["r"] = round(side * (ext - ent) / risk, 2) if risk else None
+                if risk and abs(ext - st1) <= 0.15 * risk:
+                    d["exit_kind"] = "trailed stop" if side * (st1 - st0) > 0 else "initial stop"
+                else:
+                    d["exit_kind"] = "target / channel / close"
+            except (KeyError, TypeError, ValueError):
+                d["slip_pts"] = d["slip_r"] = d["r"] = None
+                d["exit_kind"] = "P/L only (no fills)" if r.get("source") == "balance" else ""
+            out.append(d)
         return out
 
     @staticmethod
