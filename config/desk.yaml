@@ -22,6 +22,13 @@ desk:
     enabled: true
     symbols: {gold: GC.v.0, silver: SI.v.0, oil: CL.v.0, spx: ES.v.0, us30: YM.v.0, nas100: NQ.v.0}
     max_history_usd: 2.0
+  # Specialist agents (Rick 2026-12-18): market direction, setup scout, live trade manager, risk, research.
+  # Read-only: they advise and log on the desk, never trade. Scout setups are DESK ALERTS ONLY until one
+  # passes research/scout_setups_16y_study.py and Rick says yes. Gold only to start.
+  agents:
+    enabled: true
+    markets: [gold]
+    research_results: research/scout_setups_16y_results.csv
   # SMT divergence pairs: [market, partner, inverse]. inverse = they normally move opposite ways.
   smt_pairs:
     - [gold, silver, false]

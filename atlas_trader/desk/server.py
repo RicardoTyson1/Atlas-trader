@@ -27,8 +27,9 @@ SESSION_HOURS = 12
 
 
 class Desk:
-    def __init__(self, feed, password: str, title: str = "Atlas Desk"):
+    def __init__(self, feed, password: str, title: str = "Atlas Desk", agents=None):
         self.feed = feed
+        self.agents = agents          # AgentHub or None (desk.yaml `agents.enabled`)
         self.password = password
         self.title = title
         self.sessions: dict[str, float] = {}
@@ -47,7 +48,11 @@ class Desk:
         with self.compute:
             snap = self.feed.analyse(key, tf)
             bot = self.feed.bot()
+            agents = None
+            if self.agents is not None:
+                agents = self.cached(f"agents:{key}", 30, lambda: self.agents.run(key, bot))
             return {
+                "agents": agents,
                 "title": self.title, "source": self.feed.label, "demo": self.feed.src.demo,
                 "instruments": [{"key": i["key"], "name": i["name"], "available": i["available"],
                                  "symbol": i["symbol"]} for i in self.feed.instruments],
