@@ -159,6 +159,15 @@ dialog input{border-radius:10px}
 .nc.b{border-color:rgba(100,168,255,.6)}.nc.b::after{opacity:1;background:radial-gradient(120% 90% at 0 0,rgba(100,168,255,.30),transparent 60%)}.nc.b .v{color:#a9cdff}
 @media (max-width:700px){.wrap{padding:10px}.nc .v{font-size:18px}.now{grid-template-columns:1fr 1fr}.nc{padding:10px 12px}
   .tabs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.tab{flex:0 0 140px;scroll-snap-align:start}}
+.agents{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:10px}
+.agents .ag{border:1px solid var(--line);padding:10px 12px;min-width:0}
+.agents .ag h3{margin:0 0 6px;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.agents .hd{font-weight:600;font-size:13.5px;margin-bottom:6px}
+.agents ul{margin:4px 0 0;padding-left:16px;font:12px var(--mono);color:var(--mut)}
+.agents .al{border-top:1px solid var(--line);padding:6px 0;font:12px var(--mono)}
+.cons{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.cons .v{font:700 16px var(--mono)}
+@media (max-width:1100px){.agents{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){.agents{grid-template-columns:1fr}}
 </style></head>
 <body><div class="wrap">
 
@@ -179,6 +188,10 @@ dialog input{border-radius:10px}
   <div class="panel tile"><div class="lbl">Nearest below</div><div class="v" id="tBelow">—</div><div class="s" id="tBelowS">—</div></div>
 </div>
 
+<div class="panel corner" id="agentsBox" style="margin-bottom:12px;display:none">
+  <div class="ph"><span class="dot"></span><span class="lbl">Agents · advice and alerts, they never trade</span><span class="tag" id="agMkt" style="margin-left:auto">—</span></div>
+  <div class="pb"><div class="cons" id="agCons"></div><div class="agents" id="agents"></div></div>
+</div>
 
 <div class="grid">
   <div class="col">
@@ -361,12 +374,44 @@ function render(d){
   // news
   $('news').innerHTML=n.upcoming.length?`<table>${n.upcoming.map(e=>`<tr><td>${nyT(e.time)}</td><td>${esc(e.title)}</td></tr>`).join('')}</table>
     <div class="honest">No new bot entries ${n.minutes_before} min before to ${n.minutes_after} min after each one; open trades are closed.</div>`:'<div class="empty">No red-folder USD events left this week.</div>';
-  renderBot(b);renderNow(d);
+  renderBot(b);renderNow(d);renderAgents(d.agents);
   const rc=d.record||{};
   $('record').innerHTML=`${(rc.manual_account||[]).length?`<div class="lbl">Your manual account</div><div class="gr" style="margin-top:6px">${rc.manual_account.map(x=>`<span class="k">${esc(x.label)}</span><span class="${x.good?'up':'down'}">${esc(x.value)}</span>`).join('')}</div>`:''}
     ${(rc.rules||[]).length?`<div class="lbl">Guardrails you set</div><ul style="margin:6px 0 10px;padding-left:18px;font:12.5px var(--mono)">${rc.rules.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${(rc.tests||[]).length?`<div class="lbl">16-year tests</div><table style="margin-top:4px">${rc.tests.map(x=>`<tr><td>${esc(x.label)}</td><td class="r ${/FAIL/.test(x.value)?'down':'up'}">${esc(x.value)}</td></tr>`).join('')}</table>`:''}`;
   drawChart(s);
+}
+function renderAgents(a){
+  const box=$('agentsBox');if(!a){box.style.display='none';return}
+  box.style.display='';$('agMkt').textContent=a.enabled?a.market:'off';
+  if(!a.enabled){$('agCons').innerHTML=`<span class="muted">${esc(a.note)}</span>`;$('agents').innerHTML='';return}
+  const c=a.consensus||{},d=a.direction||{},sc=a.scout||{},mg=a.manager||{},rk=a.risk||{},rs=a.research||{};
+  const sideCls=x=>/long|bull/.test(x||'')?'up':/short|bear/.test(x||'')?'down':'muted';
+  $('agCons').innerHTML=`<span class="lbl">Agents say</span><span class="v ${sideCls(c.call)}">${esc(c.call||'—')}</span><span class="muted">${esc(c.why||'')}</span>`;
+  const li=xs=>xs&&xs.length?`<ul>${xs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  const dir=`<h3>Market direction</h3><div class="hd ${sideCls(d.bias)}">${esc(d.bias||'—')}${d.conviction?` · ${esc(d.conviction)}`:''}</div>
+    <div class="muted" style="font-size:12.5px">${esc(d.call||'')}</div>${d.timing?`<div style="font-size:12.5px;margin-top:4px">${esc(d.timing)}</div>`:''}
+    ${li(d.reasons)}${d.invalidation?`<div class="al">Flips at <b>${fx(d.invalidation.price)}</b><div class="muted">${esc(d.invalidation.why)}</div></div>`:''}`;
+  const al=x=>`<div class="al"><span class="tag ${x.side}">${x.side}</span> <b>${esc(x.grade)}</b> ${esc(x.label)} · ${esc(x.tf)} <span class="muted">${nyT(x.time)}</span>
+    <div>Entry ${fx(x.entry)} · SL ${fx(x.stop)} · TP1 ${fx(x.tp1)} · TP2 ${fx(x.tp2)} (${x.rr}R)</div>${x.result?`<div class="${x.r>0?'up':'down'}">${esc(x.result)} ${x.r>0?'+':''}${x.r}R</div>`:''}</div>`;
+  const card=(sc.scorecard||[]).filter(x=>x.alerts).map(x=>`${x.label}: ${x.scored} scored, ${x.wins} won, ${x.total_r>0?'+':''}${x.total_r}R`);
+  const scout=`<h3>Setup scout</h3><div class="hd">${esc(sc.headline||'—')}</div><div class="muted" style="font-size:12px">${esc(sc.mode||'')}</div>
+    ${(sc.alerts||[]).map(al).join('')}
+    ${(sc.watching||[]).length?`<div class="lbl" style="margin-top:8px">Watching</div>${li(sc.watching.map(w=>w.text))}`:''}
+    ${(sc.recent||[]).filter(r=>!(sc.alerts||[]).some(x=>x.id===r.id)).slice(0,4).map(al).join('')}
+    ${card.length?`<div class="lbl" style="margin-top:8px">Alert record</div>${li(card)}`:''}
+    ${(sc.live_models||[]).length?`<div class="lbl" style="margin-top:8px">Bot models (Why log)</div>${li(sc.live_models.map(m=>`${nyT(m.time)} ${m.strategy||''} ${m.side||''}: ${m.result||''} ${m.reason||''}`))}`:''}`;
+  const tr=t=>`<div class="al"><span class="tag ${t.side}">${t.side}</span> ${esc(t.strategy||'')} ${t.r_now!=null?`<b class="${t.r_now>=0?'up':'down'}">${t.r_now>0?'+':''}${t.r_now}R</b>`:''}
+    <div class="muted">${t.r_locked!=null?`stop locks ${t.r_locked}R · `:''}${t.r_best!=null?`best ${t.r_best}R · `:''}${t.minutes_open!=null?`${t.minutes_open} min`:''}</div>
+    ${t.next_liquidity?`<div>Next liquidity: ${esc(t.next_liquidity.name)} ${fx(t.next_liquidity.price)} (${t.next_liquidity.r_away}R)</div>`:''}${li(t.notes)}</div>`;
+  const man=`<h3>Live trade manager</h3><div class="hd">${esc(mg.headline||'—')}</div><div class="muted" style="font-size:12px">${esc(mg.mode||'')}</div>${(mg.trades||[]).map(tr).join('')}`;
+  const risk=`<h3>Risk</h3><div class="hd ${rk.status==='clear'?'up':'down'}">${esc(rk.headline||'—')}</div>
+    ${(rk.blocks||[]).map(b=>`<div class="al">${esc(b.rule)}: ${esc(b.why)}${b.until?` <span class="muted">until ${esc(b.until)}</span>`:''}</div>`).join('')}
+    ${li(rk.warnings)}<div class="muted" style="font-size:12px;margin-top:6px">Risk per trade ${rk.risk_per_trade_pct??'—'}% · losses in a row ${rk.losses_in_row??0}</div>`;
+  const res=`<h3>Strategy research</h3><div class="hd">${esc(rs.headline||'—')}</div><div class="muted" style="font-size:12px">${esc(rs.rule||'')}</div>
+    ${(rs.queue||[]).map(q=>`<div class="al">${esc(q.idea)}<div class="${q.status==='PASS'?'up':q.status==='FAIL'?'down':'muted'}">${esc(q.status)}${(q.results||[]).map(r=>` · ${esc(r.label)} ${r.totR>0?'+':''}${r.totR}R/${r.n}`).join('')}</div></div>`).join('')}
+    <details style="margin-top:6px"><summary class="lbl">Earlier verdicts</summary>${(rs.history||[]).map(h=>`<div class="al">${esc(h.idea)} <span class="${/PASS/.test(h.verdict)?'up':/FAIL/.test(h.verdict)?'down':'muted'}">${esc(h.verdict)}</span><div class="muted">${esc(h.numbers)}</div></div>`).join('')}</details>`;
+  $('agents').innerHTML=[dir,scout,man,risk,res].map(x=>`<div class="ag">${x}</div>`).join('');
 }
 function renderNow(d){ // "What matters now": colour only when something needs your attention
   const b=d.bot||{},n=d.news||{},s=d.snap||{},cards=[];

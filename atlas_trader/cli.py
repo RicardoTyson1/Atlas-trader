@@ -325,7 +325,12 @@ def cmd_desk(args, cfg: Config) -> None:
         log.warning("desk: databento enabled but DATABENTO_API_KEY is not set; using broker prices")
     feed = DeskFeed(dcfg, src, bot_cfg=cfg, state_dir=state_dir, live=live)
     # background desk reads were removed 2026-12-11 (no edge: 91 reads, -3R); nothing to run here
-    desk = Desk(feed, password, title=dcfg.get("title", "Atlas Desk"))
+    agents = None
+    acfg = dcfg.get("agents") or {}
+    if acfg.get("enabled", False):
+        from .agents.hub import AgentHub
+        agents = AgentHub(feed, acfg)
+    desk = Desk(feed, password, title=dcfg.get("title", "Atlas Desk"), agents=agents)
     serve(desk, args.host or dcfg.get("host", "127.0.0.1"), int(args.port or dcfg.get("port", 8787)))
 
 
