@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 .env
 state/
+state_demo/
 logs/
 reports/
 data/*.csv
